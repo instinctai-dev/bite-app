@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../theme/app_theme.dart';
+import '../ui/bite_ui.dart';
 
 class RestaurantCard extends StatelessWidget {
   const RestaurantCard({
@@ -28,8 +29,7 @@ class RestaurantCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    restaurant.image,
+                  BiteImage(restaurant.image,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: double.infinity,

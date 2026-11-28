@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../state/cart.dart';
 import '../theme/app_theme.dart';
+import '../ui/bite_ui.dart';
 
 class DishRow extends StatelessWidget {
   const DishRow({
@@ -21,8 +22,7 @@ class DishRow extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.thumb),
-          child: Image.asset(
-            dish.image,
+          child: BiteImage(dish.image,
             width: 64,
             height: 64,
             fit: BoxFit.cover,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../data/mock_data.dart';
+import '../state/app_state.dart';
+import '../ui/bite_ui.dart';
 import '../data/models.dart';
 import '../state/cart.dart';
 import '../theme/app_theme.dart';
@@ -23,22 +24,14 @@ class RestaurantScreen extends StatefulWidget {
 }
 
 class _RestaurantScreenState extends State<RestaurantScreen> {
-  static const List<String> _tabs = ['Popular', 'Burgers', 'Sides', 'Drinks'];
-
   int _tabIndex = 0;
-  bool _favorite = false;
+
+  List<String> get _tabs => ['Popular', ...widget.restaurant.categories];
 
   List<Dish> get _dishes {
-    switch (_tabIndex) {
-      case 1:
-        return menuDishes.sublist(0, 2);
-      case 2:
-        return menuDishes.sublist(2, 3);
-      case 3:
-        return menuDishes.sublist(3, 4);
-      default:
-        return menuDishes;
-    }
+    final m = widget.restaurant.menu;
+    if (_tabIndex == 0 || _tabIndex >= _tabs.length) return m;
+    return [for (final d in m) if (d.category == _tabs[_tabIndex]) d];
   }
 
   @override
@@ -49,10 +42,17 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Hero(
-              favorite: _favorite,
-              onBack: () => Navigator.of(context).pop(),
-              onFavorite: () => setState(() => _favorite = !_favorite),
+            ListenableBuilder(
+              listenable: appState,
+              builder: (context, _) => _Hero(
+                image: widget.restaurant.hero,
+                favorite: appState.isFavorite(widget.restaurant.name),
+                onBack: () => Navigator.of(context).pop(),
+                onFavorite: () {
+                  appState.toggleFavorite(widget.restaurant.name);
+                  toast(context, appState.isFavorite(widget.restaurant.name) ? 'Saved to favourites' : 'Removed from favourites');
+                },
+              ),
             ),
             Transform.translate(
               offset: const Offset(0, -24),
@@ -112,7 +112,15 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                       for (int i = 0; i < _dishes.length; i++) ...[
                         DishRow(
                           dish: _dishes[i],
-                          onAdd: () => widget.cart.add(_dishes[i]),
+                          onAdd: () {
+                            final other = widget.cart.restaurant;
+                            if (other != null && other.name != widget.restaurant.name) {
+                              widget.cart.clear();
+                              toast(context, 'Cart switched to ${widget.restaurant.name}');
+                            }
+                            widget.cart.add(_dishes[i], widget.restaurant);
+                            if (other == null || other.name == widget.restaurant.name) toast(context, '${_dishes[i].name} added');
+                          },
                         ),
                         if (i < _dishes.length - 1) ...[
                           const SizedBox(height: 16),
@@ -144,7 +152,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 return PrimaryButton(
                   label: 'View cart · ${widget.cart.count} items',
                   trailing: money(widget.cart.total),
-                  onTap: () => Navigator.of(context).push<void>(
+                  onTap: () => widget.cart.count == 0 ? toast(context, 'Add something to your cart first') : Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(
                       builder: (_) => CheckoutScreen(cart: widget.cart),
                     ),
@@ -161,11 +169,13 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
 
 class _Hero extends StatelessWidget {
   const _Hero({
+    required this.image,
     required this.favorite,
     required this.onBack,
     required this.onFavorite,
   });
 
+  final String image;
   final bool favorite;
   final VoidCallback onBack;
   final VoidCallback onFavorite;
@@ -177,8 +187,7 @@ class _Hero extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              'assets/img/restaurant_hero.png',
+            child: BiteImage(image,
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
@@ -258,7 +267,7 @@ class _RatingPill extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.star_rounded, size: 15, color: AppColors.orange),
+              Icon(Icons.star_rounded, size: 15, color: AppColors.orange),
               const SizedBox(width: 4),
               Text(
                 rating.toStringAsFixed(1),

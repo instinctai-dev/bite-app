@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "_comment": "Edit this file on GitHub: the app reads it on every launch. Colors, banner, restaurants, menus, prices, promo codes and the home announcement all update without a new APK. Image values starting with assets/ are bundled in the app; use full https:// URLs for new images.",
+  "colors": {
+    "orange": "#FF6A1A",
+    "orangeDeep": "#FF4D00"
+  },
+  "announcement": "",
+  "serviceFee": 0.99,
+  "promoCodes": {
+    "SAVE10": {
+      "percent": 10,
+      "max": 3.3,
+      "minSubtotal": 0
+    },
+    "WELCOME50": {
+      "percent": 50,
+      "max": 10,
+      "minSubtotal": 15
+    }
+  },
+  "promo": {
+    "label": "WEEKEND DEAL",
+    "title": "50% off your\nfirst order",
+    "subtitle": "Use code WELCOME50 (min $15)",
+    "button": "Order now",
+    "image": "assets/img/promo_pizza.png",
+    "restaurant": "Napoli Slice"
+  },
+  "categories": [
+    "Burgers",
+    "Pizza",
+    "Sushi",
+    "Healthy"
+  ],
+  "restaurants": [
+    {
+      "name": "Burger Barn",
+      "cuisine": "Burgers",
+      "deliveryFee": 1.99,
+      "image": "assets/img/card_burger.png",
+      "hero": "assets/img/restaurant_hero.png",
+      "rating": 4.8,
+      "minutes": 25,
+      "menu": [
+        {
+          "name": "Double Smash Burger",
+          "description": "Two beef patties, cheddar, pickles, house sauce",
+          "price": 11.5,
+          "image": "assets/img/dish_smash.png",
+          "category": "Burgers"
+        },
+        {
+          "name": "Crispy Chicken Burger",
+          "description": "Buttermilk chicken, slaw, spicy mayo",
+          "price": 9.9,
+          "image": "assets/img/dish_chicken.png",
+          "category": "Burgers"
+        },
+        {
+          "name": "Truffle Loaded Fries",
+          "description": "Parmesan, herbs, truffle aioli",
+          "price": 5.5,
+          "image": "assets/img/dish_fries.png",
+          "category": "Sides"
+        },
+        {
+          "name": "Chocolate Shake",
+          "description": "Thick shake, dark chocolate, whipped cream",
+          "price": 4.75,
+          "image": "assets/img/dish_shake.png",
+          "category": "Drinks"
+        }
+      ]
+    },
+    {
+      "name": "Napoli Slice",
+      "cuisine": "Pizza",
+      "deliveryFee": 0,
+      "image": "assets/img/card_pizza.png",
+      "hero": "assets/img/card_pizza.png",
+      "rating": 4.7,
+      "minutes": 30,
+      "menu": [
+        {
+          "name": "Margherita Pizza",
+          "description": "San Marzano tomato, mozzarella, basil",
+          "price": 14.0,
+          "image": "assets/img/card_pizza.png",
+          "category": "Pizza"
+        },
+        {
+          "name": "Pepperoni Pizza",
+          "description": "Spicy pepperoni, mozzarella, oregano",
+          "price": 16.5,
+          "image": "assets/img/promo_pizza.png",
+          "category": "Pizza"
+        },
+        {
+          "name": "Truffle Loaded Fries",
+          "description": "Parmesan, herbs, truffle aioli",
+          "price": 5.5,
+          "image": "assets/img/dish_fries.png",
+          "category": "Sides"
+        },
+        {
+          "name": "Chocolate Shake",
+          "description": "Thick shake, dark chocolate, whipped cream",
+          "price": 4.75,
+          "image": "assets/img/dish_shake.png",
+          "category": "Drinks"
+        }
+      ]
+    },
+    {
+      "name": "Sushi Zen",
+      "cuisine": "Japanese",
+      "deliveryFee": 2.49,
+      "image": "assets/img/card_sushi.png",
+      "hero": "assets/img/card_sushi.png",
+      "rating": 4.9,
+      "minutes": 20,
+      "menu": [
+        {
+          "name": "Salmon Nigiri (8 pcs)",
+          "description": "Fresh salmon over seasoned rice",
+          "price": 13.0,
+          "image": "assets/img/card_sushi.png",
+          "category": "Sushi"
+        },
+        {
+          "name": "Dragon Roll",
+          "description": "Eel, avocado, cucumber, tobiko",
+          "price": 12.5,
+          "image": "assets/img/card_sushi.png",
+          "category": "Sushi"
+        },
+        {
+          "name": "Miso Soup",
+          "description": "Tofu, wakame, spring onion",
+          "price": 3.5,
+          "image": "assets/img/card_sushi.png",
+          "category": "Sides"
+        }
+      ]
+    },
+    {
+      "name": "Green Bowl",
+      "cuisine": "Healthy",
+      "deliveryFee": 0,
+      "image": "assets/img/card_salad.png",
+      "hero": "assets/img/card_salad.png",
+      "rating": 4.6,
+      "minutes": 15,
+      "menu": [
+        {
+          "name": "Chicken Power Bowl",
+          "description": "Grilled chicken, quinoa, avocado, greens",
+          "price": 10.9,
+          "image": "assets/img/card_salad.png",
+          "category": "Bowls"
+        },
+        {
+          "name": "Falafel Salad",
+          "description": "Crispy falafel, tahini, cucumber, tomato",
+          "price": 8.5,
+          "image": "assets/img/card_salad.png",
+          "category": "Bowls"
+        },
+        {
+          "name": "Fresh Orange Juice",
+          "description": "Squeezed to order",
+          "price": 3.25,
+          "image": "assets/img/card_salad.png",
+          "category": "Drinks"
+        }
+      ]
+    }
+  ]
+}

@@ -1,14 +1,60 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../data/mock_data.dart';
+import '../data/catalog.dart';
 import '../data/models.dart';
 import '../theme/app_theme.dart';
+import '../ui/bite_ui.dart';
 
-class TrackingScreen extends StatelessWidget {
-  const TrackingScreen({super.key});
+class TrackingScreen extends StatefulWidget {
+  const TrackingScreen({super.key, this.order});
+
+  final OrderRecord? order;
+
+  @override
+  State<TrackingScreen> createState() => _TrackingScreenState();
+}
+
+class _TrackingScreenState extends State<TrackingScreen> {
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 10), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  String _hm(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '$h:${d.minute.toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final o = widget.order;
+    final r = o == null ? null : catalog.byName(o.restaurant);
+    final totalMin = (r?.minutes ?? 25).toDouble();
+    final placed = o?.placedAt ?? DateTime.now().subtract(Duration(minutes: (totalMin * 0.6).round()));
+    final elapsed = DateTime.now().difference(placed).inSeconds / 60.0;
+    final progress = (elapsed / totalMin).clamp(0.0, 1.0);
+    final stage = progress >= 1 ? 3 : (progress >= 0.4 ? 2 : (progress >= 0.35 ? 1 : 0));
+    final left = (totalMin - elapsed).ceil().clamp(0, 999);
+    final eta = placed.add(Duration(minutes: totalMin.round()));
+    final name = o?.restaurant ?? 'Burger Barn';
+    final steps = [
+      OrderStep('Order confirmed', '$name · ${_hm(placed)}', _hm(placed), done: true),
+      OrderStep('Food ready', stage >= 1 ? 'Packed and handed to Omar' : 'Kitchen is preparing your food', stage >= 1 ? _hm(placed.add(Duration(minutes: (totalMin * 0.35).round()))) : '...', done: stage >= 1, active: stage == 0),
+      OrderStep('On the way', stage >= 2 ? '$left min left' : 'Waiting for pickup', stage == 2 ? 'now' : (stage > 2 ? _hm(placed.add(Duration(minutes: (totalMin * 0.4).round()))) : '...'), done: stage >= 3, active: stage == 2 || stage == 1),
+      OrderStep('Delivered', stage >= 3 ? 'Enjoy your meal!' : 'Estimated ${_hm(eta)}', _hm(eta), done: stage >= 3),
+    ];
+    final status = ['PREPARING', 'READY FOR PICKUP', 'ON THE WAY', 'DELIVERED'][stage];
     return Scaffold(
       backgroundColor: AppColors.mapBg,
       body: LayoutBuilder(
@@ -51,14 +97,30 @@ class TrackingScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const Positioned(
+              Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
                 child: SafeArea(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: _ArrivalCard(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                            child: const Icon(Icons.close_rounded, color: AppColors.ink),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _ArrivalCard(orderId: o?.id ?? 4821, status: status, minutes: left, progress: 0.08 + 0.92 * progress, delivered: stage >= 3),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -99,9 +161,9 @@ class TrackingScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                           Column(
                             children: [
-                              for (int i = 0; i < orderSteps.length; i++) ...[
-                                _TimelineStep(step: orderSteps[i], last: i == orderSteps.length - 1),
-                                if (i < orderSteps.length - 1) const SizedBox(height: 12),
+                              for (int i = 0; i < steps.length; i++) ...[
+                                _TimelineStep(step: steps[i], last: i == steps.length - 1),
+                                if (i < steps.length - 1) const SizedBox(height: 12),
                               ],
                             ],
                           ),
@@ -120,7 +182,12 @@ class TrackingScreen extends StatelessWidget {
 }
 
 class _ArrivalCard extends StatelessWidget {
-  const _ArrivalCard();
+  const _ArrivalCard({required this.orderId, required this.status, required this.minutes, required this.progress, required this.delivered});
+
+  final int orderId, minutes;
+  final String status;
+  final double progress;
+  final bool delivered;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +202,7 @@ class _ArrivalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ORDER #4821 · ON THE WAY',
+            'ORDER #$orderId · $status',
             style: AppText.label.copyWith(fontSize: 11, letterSpacing: 1),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -145,11 +212,11 @@ class _ArrivalCard extends StatelessWidget {
             text: TextSpan(
               children: [
                 TextSpan(
-                  text: 'Arriving in ',
+                  text: delivered ? 'Delivered ' : 'Arriving in ',
                   style: AppText.h2.copyWith(fontSize: 24),
                 ),
                 TextSpan(
-                  text: '12 min',
+                  text: delivered ? '✓' : '$minutes min',
                   style: AppText.h2.copyWith(fontSize: 24, color: AppColors.orange),
                 ),
               ],
@@ -169,7 +236,7 @@ class _ArrivalCard extends StatelessWidget {
                   ),
                 ),
                 FractionallySizedBox(
-                  widthFactor: 0.62,
+                  widthFactor: progress,
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppColors.orange,
@@ -227,7 +294,7 @@ class _CourierRow extends StatelessWidget {
         Container(
           width: 52,
           height: 52,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: AppGradients.avatar,
           ),
@@ -264,9 +331,9 @@ class _CourierRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        const _RoundAction(icon: Icons.call_rounded, color: AppColors.field, iconColor: AppColors.ink),
+        _RoundAction(icon: Icons.call_rounded, color: AppColors.field, iconColor: AppColors.ink, onTap: () => toast(context, 'Voice calls arrive with live dispatch. Use chat for now.')),
         const SizedBox(width: 8),
-        const _RoundAction(icon: Icons.chat_bubble_rounded, color: AppColors.orange, iconColor: Colors.white),
+        _RoundAction(icon: Icons.chat_bubble_rounded, color: AppColors.orange, iconColor: Colors.white, onTap: () => _openChat(context)),
       ],
     );
   }
@@ -277,7 +344,10 @@ class _RoundAction extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.iconColor,
+    required this.onTap,
   });
+
+  final VoidCallback onTap;
 
   final IconData icon;
   final Color color;
@@ -285,11 +355,15 @@ class _RoundAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Icon(icon, size: 20, color: iconColor),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: Icon(icon, size: 20, color: iconColor),
+      ),
     );
   }
 }
@@ -367,7 +441,7 @@ class _StepDot extends StatelessWidget {
       return Container(
         width: 20,
         height: 20,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.orange,
           shape: BoxShape.circle,
         ),
@@ -386,7 +460,7 @@ class _StepDot extends StatelessWidget {
           child: Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.orange,
               shape: BoxShape.circle,
             ),
@@ -496,4 +570,29 @@ class _MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MapPainter oldDelegate) => false;
+}
+
+void _openChat(BuildContext context) {
+  final sent = <String>[];
+  showBiteSheet<void>(
+    context,
+    title: 'Chat with Omar',
+    child: StatefulBuilder(builder: (c, set) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Quick messages', style: AppText.small),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final m in ['I am at the gate', 'Please leave it at the door', 'Please call me when you arrive', 'Thank you!'])
+            ActionChip(label: Text(m), backgroundColor: Colors.white, side: const BorderSide(color: AppColors.border), onPressed: () => set(() => sent.add(m))),
+        ]),
+        const SizedBox(height: 14),
+        for (final m in sent) ...[
+          Align(alignment: Alignment.centerRight, child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), decoration: BoxDecoration(color: AppColors.orange, borderRadius: BorderRadius.circular(14)), child: Text(m, style: AppText.body.copyWith(color: Colors.white)))),
+          const SizedBox(height: 6),
+          Align(alignment: Alignment.centerLeft, child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(14)), child: const Text('Got it 👍', style: AppText.body))),
+          const SizedBox(height: 10),
+        ],
+      ]);
+    }),
+  );
 }

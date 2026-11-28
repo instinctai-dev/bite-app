@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
+import '../state/app_state.dart';
 import '../state/cart.dart';
 import '../theme/app_theme.dart';
+import '../ui/bite_ui.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/qty_stepper.dart';
+import 'home_screen.dart';
 import 'tracking_screen.dart';
 
 class CheckoutScreen extends StatelessWidget {
@@ -34,6 +37,17 @@ class CheckoutScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: cart,
         builder: (BuildContext context, Widget? child) {
+          if (cart.lines.isEmpty) {
+            return Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.shopping_bag_outlined, size: 56, color: AppColors.muted),
+                const SizedBox(height: 12),
+                const Text('Your cart is empty', style: AppText.title),
+                const SizedBox(height: 16),
+                Pill('Browse restaurants', onTap: () => Navigator.of(context).popUntil((r) => r.isFirst)),
+              ]),
+            );
+          }
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(
@@ -60,7 +74,7 @@ class CheckoutScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _PromoRow(discount: cart.discount),
+                _PromoRow(cart: cart),
                 const SizedBox(height: 24),
                 _Totals(cart: cart),
                 const SizedBox(height: 24),
@@ -85,11 +99,28 @@ class CheckoutScreen extends StatelessWidget {
                 return PrimaryButton(
                   label: 'Place order',
                   trailing: money(cart.total),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TrackingScreen(),
-                    ),
-                  ),
+                  onTap: () {
+                    if (cart.lines.isEmpty) {
+                      toast(context, 'Your cart is empty');
+                      return;
+                    }
+                    if (appState.address == null) {
+                      toast(context, 'Add a delivery address first');
+                      return;
+                    }
+                    final r = cart.restaurant!;
+                    final order = OrderRecord(
+                      id: 4800 + appState.orders.length + DateTime.now().second,
+                      restaurant: r.name,
+                      image: r.image,
+                      items: [for (final l in cart.lines) OrderItem(l.dish.name, l.dish.price, l.qty)],
+                      total: cart.total,
+                      placedAt: DateTime.now(),
+                    );
+                    appState.addOrder(order);
+                    cart.clear();
+                    Navigator.of(context).pushReplacement<void, void>(MaterialPageRoute<void>(builder: (_) => TrackingScreen(order: order)));
+                  },
                 );
               },
             ),
@@ -105,6 +136,10 @@ class _AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(listenable: appState, builder: (c, _) => InkWell(onTap: () => showAddressPicker(context), borderRadius: BorderRadius.circular(AppRadius.card), child: _inner()));
+  }
+
+  Widget _inner() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -122,7 +157,7 @@ class _AddressCard extends StatelessWidget {
               color: AppColors.orangeTint,
               borderRadius: BorderRadius.circular(AppRadius.thumb),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.location_on_rounded,
               size: 22,
               color: AppColors.orange,
@@ -134,12 +169,12 @@ class _AddressCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Home',
+                  appState.address?.label ?? 'Add address',
                   style: AppText.title.copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  '24 El Nasr St, Maadi, Cairo',
+                Text(
+                  appState.address?.line ?? 'Tap to add a delivery address',
                   style: AppText.small,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -149,7 +184,7 @@ class _AddressCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            'Change',
+            appState.address == null ? 'Add' : 'Change',
             style: AppText.small.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -175,8 +210,7 @@ class _CartLineRow extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.thumb),
-          child: Image.asset(
-            dish.image,
+          child: BiteImage(dish.image,
             width: 56,
             height: 56,
             fit: BoxFit.cover,
@@ -205,7 +239,7 @@ class _CartLineRow extends StatelessWidget {
         QtyStepper(
           qty: line.qty,
           onMinus: () => cart.remove(dish),
-          onPlus: () => cart.add(dish),
+          onPlus: () => cart.add(dish, cart.restaurant!),
         ),
       ],
     );
@@ -213,12 +247,26 @@ class _CartLineRow extends StatelessWidget {
 }
 
 class _PromoRow extends StatelessWidget {
-  const _PromoRow({required this.discount});
+  const _PromoRow({required this.cart});
 
-  final double discount;
+  final Cart cart;
 
   @override
   Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () async {
+        final code = await askText(context, 'Promo code', initial: cart.promoCode);
+        if (code == null) return;
+        cart.setPromo(code);
+        if (context.mounted) toast(context, cart.promoValid ? '${code.toUpperCase()} applied' : 'That code is not valid for this order');
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: _row(),
+    );
+  }
+
+  Widget _row() {
+    final discount = cart.discount;
     return Stack(
       children: [
         const Positioned.fill(
@@ -233,7 +281,7 @@ class _PromoRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.local_offer_outlined,
                 size: 20,
                 color: AppColors.orange,
@@ -241,7 +289,7 @@ class _PromoRow extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'SAVE10 applied · you save ${money(discount)}',
+                  cart.promoValid ? '${cart.promoCode.toUpperCase()} applied · you save ${money(discount)}' : 'Add promo code',
                   style: AppText.small.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -251,7 +299,7 @@ class _PromoRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
                 color: AppColors.orange,
@@ -334,6 +382,35 @@ class _PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (c, _) => InkWell(
+        onTap: () => showBiteSheet<void>(
+          context,
+          title: 'Pay with',
+          child: Column(children: [
+            for (int i = 0; i < appState.payments.length; i++)
+              SheetRow(
+                icon: Icons.credit_card_rounded,
+                title: '${appState.payments[i].brand} •••• ${appState.payments[i].last4}',
+                subtitle: 'Expires ${appState.payments[i].expiry}',
+                selected: i == appState.selectedPayment,
+                onTap: () {
+                  appState.selectedPayment = i;
+                  appState.changed();
+                  Navigator.pop(context);
+                },
+              ),
+            if (appState.payments.isEmpty) const Text('Add a card in Profile > Payment methods.', style: AppText.body),
+          ]),
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: _inner(),
+      ),
+    );
+  }
+
+  Widget _inner() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -352,7 +429,7 @@ class _PaymentCard extends StatelessWidget {
             ),
             child: Center(
               child: Text(
-                'VISA',
+                (appState.payment?.brand ?? 'CARD').toUpperCase().substring(0, (appState.payment?.brand.length ?? 4) < 4 ? (appState.payment?.brand.length ?? 4) : 4),
                 style: AppText.label.copyWith(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -368,12 +445,12 @@ class _PaymentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Visa •••• 4242',
+                  appState.payment == null ? 'No card saved' : '${appState.payment!.brand} •••• ${appState.payment!.last4}',
                   style: AppText.title.copyWith(fontSize: 15),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Expires 09/28',
+                  appState.payment == null ? 'Tap to choose' : 'Expires ${appState.payment!.expiry}',
                   style: AppText.small.copyWith(fontSize: 12),
                 ),
               ],

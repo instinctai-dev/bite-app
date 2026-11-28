@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   AppColors._();
-  static const Color orange = Color(0xFFFF6A1A);
-  static const Color orangeDeep = Color(0xFFFF4D00);
+  static Color orange = const Color(0xFFFF6A1A);
+  static Color orangeDeep = const Color(0xFFFF4D00);
   static const Color orangeTint = Color(0xFFFFF6EE);
   static const Color orangeBorder = Color(0xFFFFD9C2);
   static const Color ink = Color(0xFF12141A);
@@ -13,6 +13,18 @@ class AppColors {
   static const Color field = Color(0xFFF5F6F8);
   static const Color border = Color(0xFFEEF0F3);
   static const Color mapBg = Color(0xFFE8E5DD);
+  static void applyHex(String? orangeHex, String? deepHex) {
+    final o = _parse(orangeHex), d = _parse(deepHex);
+    if (o != null) orange = o;
+    if (d != null) orangeDeep = d;
+  }
+
+  static Color? _parse(String? h) {
+    if (h == null) return null;
+    final v = int.tryParse(h.replaceFirst('#', ''), radix: 16);
+    return v == null ? null : Color(0xFF000000 | v);
+  }
+
   static const Color gold = Color(0xFFF5B301);
 }
 
@@ -39,13 +51,13 @@ class AppText {
 
 class AppGradients {
   AppGradients._();
-  static const LinearGradient wallet = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.orange, AppColors.orangeDeep]);
-  static const LinearGradient avatar = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.orange, AppColors.orangeDeep]);
+  static LinearGradient get wallet => LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.orange, AppColors.orangeDeep]);
+  static LinearGradient get avatar => LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppColors.orange, AppColors.orangeDeep]);
 }
 
 class AppShadows {
   AppShadows._();
-  static const BoxShadow soft = BoxShadow(color: Color(0x40FF6A1A), blurRadius: 24, offset: Offset(0, 8));
+  static BoxShadow get soft => BoxShadow(color: AppColors.orange.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 8));
   static const BoxShadow card = BoxShadow(color: Color(0x0F000000), blurRadius: 18, offset: Offset(0, 6));
 }
 
