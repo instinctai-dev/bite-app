@@ -29,11 +29,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("bite") {
+            val ks = System.getenv("BITE_KEYSTORE")
+            if (ks != null && file(ks).exists()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("BITE_KEYSTORE_PASSWORD")
+                keyAlias = "bite"
+                keyPassword = System.getenv("BITE_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI signs with the stable Bite key so new APKs install over old ones.
+            // Local builds without the key fall back to the debug key.
+            signingConfig = if (System.getenv("BITE_KEYSTORE") != null) signingConfigs.getByName("bite") else signingConfigs.getByName("debug")
         }
     }
 }

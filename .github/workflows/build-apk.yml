@@ -24,6 +24,13 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      - name: Restore signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/bite.jks"
+          echo "BITE_KEYSTORE=$RUNNER_TEMP/bite.jks" >> "$GITHUB_ENV"
+          echo "BITE_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
       - run: flutter build apk --release --build-number ${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
