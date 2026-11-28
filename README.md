@@ -1,17 +1,7 @@
-# bite_app
+# Bite
 
-A new Flutter project.
+Food delivery app (Flutter), built from the Bite v2 design. Screens: onboarding, home, restaurant, checkout, live tracking, profile. Pure Flutter, no third-party packages.
 
-## Getting Started
+Run: `flutter pub get && flutter run`. Android APK: GitHub Actions > "Build APK" > Run workflow; the APK is attached to the new release.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Photos are Pexels stock (free licence) used as placeholders.
